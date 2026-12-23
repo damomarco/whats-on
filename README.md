@@ -6,6 +6,14 @@ It brings your own Plex library, the titles you have watched and recommendations
 
 This is a personal home project, built for one TV in one house in Australia. It is shared as it is, as something to read and borrow from. It is not a product.
 
+![Home screen with the Made for you row](docs/screenshots/home.png)
+
+| Find something | A title's details |
+|---|---|
+| ![Find page with filters](docs/screenshots/find.png) | ![Details with reasons, scores and buttons](docs/screenshots/details.png) |
+
+*Titles and artwork are blurred. The screenshots come from the author's own setup, where buttons such as "Open Prime" go to the title itself; in this version they open the app.*
+
 ## No scraping
 
 Some streaming services forbid automated access to their websites in their terms of use, Netflix and YouTube among them. **Collecting data from those services by scraping is against their terms, and can get your account restricted or closed.** This project includes no scraper and no instructions for one. Read the terms of any service before you connect anything to it.
