@@ -777,10 +777,21 @@ let features = {};
 try { features = JSON.parse(fs.readFileSync(FEATURES, 'utf8')); } catch { features = {}; }
 let taste = { at: 0, made: [], forgotten: [] };
 
+// TMDB's terms allow its data to be cached for six months at most: anything older (or undated) is dropped and,
+// if still wanted, asked for again.
+const FEATURE_MAX_AGE = 150 * 86400000;
+function purgeFeatures() {
+  let n = 0;
+  for (const k of Object.keys(features)) if (!(Date.now() - features[k].t < FEATURE_MAX_AGE)) { delete features[k]; n++; }
+  return n;
+}
+const saveFeatures = () => { try { fs.writeFileSync(FEATURES + '.tmp', JSON.stringify(features)); fs.renameSync(FEATURES + '.tmp', FEATURES); } catch (e) { console.error('features: ' + e.message); } };
+if (purgeFeatures()) saveFeatures();
+
 async function loadFeatures(keys) {
+  const purged = purgeFeatures();
   const todo = [...new Set(keys)].filter(k => !features[k]);
   let i = 0, done = 0;
-  const save = () => { try { fs.writeFileSync(FEATURES + '.tmp', JSON.stringify(features)); fs.renameSync(FEATURES + '.tmp', FEATURES); } catch (e) { console.error('features: ' + e.message); } };
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (i < todo.length) {
       const k = todo[i++], type = k.startsWith('tv') ? 'tv' : 'movie';
@@ -790,16 +801,17 @@ async function loadFeatures(keys) {
         const crew = (d.credits && d.credits.crew) || [], cast = (d.credits && d.credits.cast) || [];
         const makers = type === 'tv' ? (d.created_by || []) : crew.filter(c => c.job === 'Director');
         features[k] = {
+          t: Date.now(),
           x: { id: d.id, title: d.title || d.name, release_date: d.release_date || d.first_air_date || '', overview: d.overview || '', poster_path: d.poster_path, backdrop_path: d.backdrop_path, vote_average: d.vote_average },
           votes: d.vote_count || 0, pop: d.popularity || 0,
           g: (d.genres || []).map(g => g.name), k: kw.slice(0, 20).map(x => x.name),
           m: makers.slice(0, 2).map(p => p.name), a: cast.slice(0, 4).map(p => p.name),
         };
-        if (++done % 200 === 0) save();
+        if (++done % 200 === 0) saveFeatures();
       } catch (e) { /* a title TMDB no longer has: leave it out */ }
     }
   }));
-  if (done) save();
+  if (done || purged) saveFeatures();
 }
 
 // keywords that describe how a title was made rather than what it is like

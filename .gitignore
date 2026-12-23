@@ -9,7 +9,8 @@ data/
 node_modules/
 apk/build/
 apk/assets/
-apk/res/drawable/
+apk/res/drawable/*
+!apk/res/drawable/tmdb_logo.xml
 deploy/out/
 android-build/
 *.apk

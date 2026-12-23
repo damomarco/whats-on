@@ -101,6 +101,10 @@ This was built for a trusted home network. **Do not put any of it on the interne
 - The server has **no login**. Anyone on your network can read and change your history.
 - The server takes Plex data without a token, which depends on the Plex setting above.
 
+## If you add an MDBList key
+
+Scores are optional. If you use them, your server connects to [MDBList](https://mdblist.com) with your own account and key. MDBList asks that each person [registers the app](https://mdblist.com/developer/) under their own account, and its [usage rules](https://docs.mdblist.com/docs/api_usage.html) apply to you. Never share a key.
+
 ## Limits
 
 - Streaming services give no official way to read your history, so most of it has to be marked by hand or imported.
@@ -120,7 +124,7 @@ Your history, lists and library details are kept on your own server. There are n
 
 ## Credits
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability is from JustWatch through TMDB. Scores come from MDBList. Episode data also comes from [TheTVDB](https://thetvdb.com). Plex collections shown in the app can be built with [Kometa](https://kometa.wiki).
+This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. The TMDB logo belongs to TMDB and is not covered by the MIT licence. Streaming availability is from JustWatch through TMDB. Data via [MDBList](https://mdblist.com). Episode data also comes from [TheTVDB](https://thetvdb.com). Plex collections shown in the app can be built with [Kometa](https://kometa.wiki).
 
 Netflix, Prime Video, Stan, Binge, Disney+, Plex, YouTube and the other names belong to their owners. This project is not connected with any of them.
 

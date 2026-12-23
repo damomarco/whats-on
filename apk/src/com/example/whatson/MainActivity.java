@@ -555,6 +555,8 @@ public class MainActivity extends Activity {
 
     String readCache() {
         try {
+            // TMDB's terms: nothing cached longer than six months
+            if (System.currentTimeMillis() - cacheFile().lastModified() > 150L * 86400000L) return null;
             FileInputStream in = new FileInputStream(cacheFile());
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];
@@ -718,9 +720,15 @@ public class MainActivity extends Activity {
             content.addView(t);
         }
         TextView foot = text("Movie and TV data from TMDB. Streaming availability data provided by JustWatch via TMDB. "
-                + "This product uses the TMDB API but is not endorsed or certified by TMDB. "
-                + "Episode data also from TheTVDB (thetvdb.com).", 16, MUTED, false);
+                + "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. "
+                + "Episode data also from TheTVDB (thetvdb.com). Ratings data via MDBList (mdblist.com).", 16, MUTED, false);
         foot.setPadding(px(SIDE), px(10), px(SIDE), px(previewOn() ? 300 : 60));   // room to bring the last row to the top
+        ImageView logo = new ImageView(this);   // TMDB's own logo, unaltered, as its terms ask
+        logo.setImageResource(getResources().getIdentifier("tmdb_logo", "drawable", getPackageName()));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(185), px(24));
+        lp.leftMargin = px(SIDE);
+        lp.topMargin = px(10);
+        content.addView(logo, lp);
         content.addView(foot);
         scroll.scrollTo(0, 0);
         if (!sections.isEmpty()) activate(0);
