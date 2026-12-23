@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's On</title>
+<style>
+  :root { --bg:#0b0d12; --card:#161a22; --text:#f2f4f8; --muted:#9aa3b2; --accent:#ffb347; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font-family:Roboto,Segoe UI,Arial,sans-serif; }
+  /* TV WebViews report a 2x pixel ratio, which makes everything huge; scale down to fit 2-3 rows. */
+  @media (min-resolution: 1.5dppx) { body { zoom:.6; } }
+  a { color:inherit; text-decoration:none; }
+  header { display:flex; align-items:baseline; gap:24px; padding:28px 48px 8px; }
+  header h1 { margin:0; font-size:34px; letter-spacing:.5px; }
+  header .svc { color:var(--muted); font-size:18px; }
+  header .view { margin-left:auto; color:var(--accent); font-size:20px; font-weight:600; }
+  .row { padding:14px 0 6px; }
+  .row h2 { margin:0 48px 2px; font-size:26px; font-weight:600; }
+  .row .note { margin:0 48px 10px; color:var(--muted); font-size:15px; }
+  .strip { display:flex; gap:20px; overflow-x:auto; padding:14px 48px 22px; scrollbar-width:none; }
+  .strip::-webkit-scrollbar { display:none; }
+  .card { flex:0 0 190px; background:var(--card); border-radius:12px; overflow:hidden; outline:none;
+          transition:transform .12s ease, box-shadow .12s ease; position:relative; cursor:pointer; }
+  .card:focus { transform:scale(1.08); box-shadow:0 0 0 4px var(--accent), 0 12px 30px #000a; z-index:2; }
+  .card .poster { width:100%; aspect-ratio:2/3; background:#222 center/cover no-repeat; display:block; }
+  .card .t { padding:9px 11px 3px; font-size:15px; font-weight:600; line-height:1.25; min-height:42px;
+             display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .card .m { padding:0 11px 11px; color:var(--muted); font-size:13px; }
+  .card.app { flex:0 0 250px; }
+  .card.app .ap { width:100%; aspect-ratio:16/9; background:#0f1218 center/contain no-repeat; display:block; }
+  .card.app .t { min-height:0; padding-bottom:12px; text-align:center; }
+  .badges { position:absolute; top:8px; left:8px; display:flex; gap:4px; flex-wrap:wrap; max-width:170px; }
+  .b { font-size:11px; font-weight:700; padding:3px 7px; border-radius:6px; color:#000; }
+  .b.Netflix { background:#e50914; color:#fff; } .b.Prime { background:#00a8e1; } .b.Stan { background:#0a6cff; color:#fff; } .b.Binge { background:#7b2ff7; color:#fff; } .b.Disney { background:#113ccf; color:#fff; }
+  #detail { position:fixed; inset:0; background:#000d; display:none; align-items:center; justify-content:center; z-index:30; }
+  #detail.on { display:flex; }
+  #panel { width:min(1100px,90vw); max-height:86vh; background:var(--card); border-radius:18px; overflow:hidden; display:flex; }
+  #panel .p { width:300px; flex:0 0 300px; background:#222 center/cover; }
+  #panel .d { padding:34px 38px; overflow:auto; }
+  #panel h3 { margin:0 0 6px; font-size:34px; }
+  #panel .meta { color:var(--muted); margin-bottom:16px; font-size:18px; }
+  #panel p { font-size:21px; line-height:1.45; margin:0 0 20px; }
+  #panel .hint { color:var(--muted); font-size:15px; }
+  #status { padding:60px 48px; font-size:22px; color:var(--muted); }
+  #status a { color:var(--accent); }
+  footer { padding:10px 48px 40px; color:var(--muted); font-size:13px; }
+  /* slide-out menu */
+  #scrim { position:fixed; inset:0; background:#000a; opacity:0; pointer-events:none; transition:opacity .2s; z-index:19; }
+  #scrim.on { opacity:1; }
+  #drawer { position:fixed; top:0; bottom:0; left:0; width:320px; background:#10131a; z-index:20; padding:34px 0;
+            transform:translateX(-105%); transition:transform .22s ease; box-shadow:8px 0 30px #000a; }
+  #drawer.open { transform:translateX(0); }
+  #drawer .brand { font-size:30px; font-weight:700; padding:0 32px 22px; }
+  #drawer .mi { display:block; padding:18px 32px; font-size:24px; color:var(--muted); outline:none; border-left:6px solid transparent; }
+  #drawer .mi.cur { color:var(--text); border-left-color:#ffffff44; }
+  #drawer .mi:focus { background:#1d2230; color:var(--text); border-left-color:var(--accent); }
+</style>
+</head>
+<body>
+<nav id="drawer" aria-label="Menu">
+  <div class="brand">What's On</div>
+  <a class="mi" tabindex="0" data-v="home">Home</a>
+  <a class="mi" tabindex="0" data-v="apps">Apps</a>
+  <a class="mi" tabindex="0" data-v="movies">Movies</a>
+  <a class="mi" tabindex="0" data-v="tv">TV</a>
+  <a class="mi" tabindex="0" data-v="gaming">Gaming</a>
+</nav>
+<div id="scrim"></div>
+<header><h1>What's On</h1><span class="svc" id="svc"></span><span class="view" id="viewname"></span></header>
+<div id="status">Loading…</div>
+<main id="rows"></main>
+<footer>Movie and TV data from TMDB. Streaming availability data provided by JustWatch via TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+<div id="detail"><div id="panel"><div class="p" id="dp"></div><div class="d"><h3 id="dt"></h3><div class="meta" id="dm"></div><p id="dd"></p><div class="hint">Press Back to close</div></div></div></div>
+<script>
+const TVB = window.TV || null;               // native bridge, present inside the Android TV app
+const SHORT = { 'Amazon Prime Video':'Prime', 'Binge':'Binge', 'Disney Plus':'Disney', 'Stan':'Stan', 'Netflix':'Netflix' };
+const GAMING = ['com.valvesoftware.steamlink', 'com.limelight', 'com.playstation.remoteplay.tv'];
+const VIEWS = { home:'Home', apps:'Apps', movies:'Movies', tv:'TV', gaming:'Gaming' };
+const $ = s => document.querySelector(s);
+let data = null, view = 'home', apps = null, loadedAt = 0, lastFocus = null;
+
+function fmtDate(d){ if(!d) return ''; const x=new Date(d+'T00:00:00'); return x.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}); }
+
+function card(it){
+  const a=document.createElement('a'); a.className='card'; a.tabIndex=0;
+  const badges=(it.services||[]).map(s=>`<span class="b ${SHORT[s]||s}">${SHORT[s]||s}</span>`).join('');
+  const today=new Date().toISOString().slice(0,10);
+  const sub = it.watched ? ('Watched ' + fmtDate(it.watched)) : (it.date && it.date > today ? fmtDate(it.date) : (it.year||''));
+  a.innerHTML = `<div class="poster"></div><div class="badges">${badges}</div><div class="t"></div><div class="m"></div>`;
+  a.querySelector('.poster').style.backgroundImage = it.poster ? `url('${it.poster}')` : '';
+  a.querySelector('.t').textContent = it.title;
+  a.querySelector('.m').textContent = (it.type==='tv'?'Series':'Movie') + ' · ' + sub + (it.rating?' · ★ '+it.rating:'');
+  a.addEventListener('click',()=>openDetail(it));
+  return a;
+}
+function appCard(ap){
+  const a=document.createElement('a'); a.className='card app'; a.tabIndex=0;
+  a.innerHTML = '<div class="ap"></div><div class="t"></div>';
+  if(ap.icon) a.querySelector('.ap').style.backgroundImage = `url('data:image/png;base64,${ap.icon}')`;
+  a.querySelector('.t').textContent = ap.name;
+  a.addEventListener('click',()=>{ if(TVB) TVB.launch(ap.pkg); });
+  return a;
+}
+
+function openDetail(it){
+  $('#dp').style.backgroundImage = it.poster ? `url('${it.poster}')` : '';
+  $('#dt').textContent = it.title;
+  const where = it.services&&it.services.length ? 'On ' + it.services.map(s=>SHORT[s]||s).join(', ') : 'Not yet listed on your services';
+  $('#dm').textContent = [it.type==='tv'?'Series':'Movie', it.year, it.rating?('★ '+it.rating):'', where].filter(Boolean).join('  ·  ');
+  $('#dd').textContent = it.overview || 'No description available.';
+  $('#detail').classList.add('on');
+}
+const detailOpen = () => $('#detail').classList.contains('on');
+const drawerOpen = () => $('#drawer').classList.contains('open');
+function closeDetail(){ $('#detail').classList.remove('on'); if(lastFocus) lastFocus.focus({preventScroll:true}); }
+
+// ---- drawer ----
+function openDrawer(){
+  lastFocus = document.activeElement && document.activeElement.classList.contains('card') ? document.activeElement : lastFocus;
+  $('#drawer').classList.add('open'); $('#scrim').classList.add('on');
+  const cur = document.querySelector(`#drawer .mi[data-v="${view}"]`) || document.querySelector('#drawer .mi');
+  cur.focus();
+}
+function closeDrawer(refocus=true){
+  $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on');
+  if(refocus){ const t = (lastFocus && document.body.contains(lastFocus)) ? lastFocus : document.querySelector('.card'); if(t) t.focus({preventScroll:true}); }
+}
+
+// ---- data + views ----
+function api(){
+  return new Promise((res,rej)=>{
+    if(TVB){
+      const cb='cb'+Date.now();
+      window[cb]=(json,err)=>{ delete window[cb]; if(err||!json) rej(new Error(err||'No data')); else { try{ res(JSON.parse(json)); }catch(e){ rej(e); } } };
+      TVB.fetchHome(cb);
+    } else fetch('/api/home').then(r=>r.json()).then(d=>d.error?rej(new Error(d.error)):res(d),rej);
+  });
+}
+function getApps(){
+  if(apps) return apps;
+  try{ apps = TVB ? JSON.parse(TVB.apps()) : []; }catch(e){ apps=[]; }
+  return apps;
+}
+function section(title, note, nodes, perRow){
+  const sec=document.createElement('section'); sec.className='row';
+  const h=document.createElement('h2'); h.textContent=title; sec.appendChild(h);
+  if(note){ const n=document.createElement('div'); n.className='note'; n.textContent=note; sec.appendChild(n); }
+  const per = perRow || nodes.length || 1;
+  for(let i=0;i<nodes.length;i+=per){
+    const strip=document.createElement('div'); strip.className='strip';
+    nodes.slice(i,i+per).forEach(n=>strip.appendChild(n)); sec.appendChild(strip);
+  }
+  return sec;
+}
+function render(){
+  const rows=$('#rows'); rows.innerHTML='';
+  $('#viewname').textContent = view==='home' ? '' : VIEWS[view];
+  document.querySelectorAll('#drawer .mi').forEach(m=>m.classList.toggle('cur', m.dataset.v===view));
+  $('#status').style.display='none';
+  if(view==='apps' || view==='gaming'){
+    let list = getApps();
+    if(!TVB){ $('#status').style.display='block'; $('#status').textContent='Apps are available inside the What\'s On TV app.'; return; }
+    if(view==='gaming'){ list = GAMING.map(p=>list.find(a=>a.pkg===p)).filter(Boolean); }
+    if(!list.length){ $('#status').style.display='block'; $('#status').textContent = view==='gaming' ? 'No game apps found.' : 'No apps found.'; return; }
+    rows.appendChild(section(view==='gaming'?'Gaming':'Apps', null, list.map(appCard), 6));
+  } else if(data){
+    const want = view==='movies' ? 'movie' : view==='tv' ? 'tv' : null;
+    let any=false;
+    for(const row of data.rows){
+      const items = want ? row.items.filter(i=>i.type===want) : row.items;
+      if(!items.length) continue; any=true;
+      rows.appendChild(section(row.title, row.note, items.map(card)));
+    }
+    if(!any){ $('#status').style.display='block'; $('#status').textContent='Nothing to show here yet.'; }
+  }
+  const first=document.querySelector('.card'); if(first){ lastFocus=first; first.focus(); window.scrollTo(0,0); }
+}
+function setView(v){ view=v; closeDrawer(false); render(); }
+
+async function load(){
+  $('#status').style.display='block'; $('#status').textContent='Loading…';
+  try{
+    data = await api(); loadedAt = Date.now();
+    $('#svc').textContent = data.services.join('  ·  ');
+    render();
+  }catch(e){
+    $('#status').style.display='block';
+    $('#status').innerHTML = 'Could not load: ' + String(e.message||e).replace(/</g,'&lt;') + '. Press Menu, then choose Home to retry.';
+  }
+}
+
+// Called by the native app
+window.tvBack = function(){
+  if(detailOpen()){ closeDetail(); return true; }
+  if(drawerOpen()){ closeDrawer(); return true; }
+  if(view!=='home'){ setView('home'); return true; }
+  return false;
+};
+window.tvMenu = function(){ if(drawerOpen()) closeDrawer(); else openDrawer(); };
+window.tvResume = function(){ if(Date.now()-loadedAt > 30*60*1000) load(); };
+
+// D-pad: left/right within a row, up/down between rows; Left from the first card opens the menu.
+document.addEventListener('keydown',e=>{
+  const k=e.key;
+  if(k==='Escape'||k==='Backspace'||k==='BrowserBack'||k==='GoBack'){ if(window.tvBack()) e.preventDefault(); return; }
+  if(k==='ContextMenu'||k==='F1'||k==='m'){ e.preventDefault(); window.tvMenu(); return; }
+  if(detailOpen()) return;
+  const cur=document.activeElement;
+  if(drawerOpen()){
+    const items=[...document.querySelectorAll('#drawer .mi')], i=items.indexOf(cur);
+    if(k==='ArrowDown'){ e.preventDefault(); items[Math.min(i+1,items.length-1)].focus(); }
+    else if(k==='ArrowUp'){ e.preventDefault(); items[Math.max(i-1,0)].focus(); }
+    else if(k==='ArrowRight'){ e.preventDefault(); closeDrawer(); }
+    else if(k==='Enter'||k===' '){ e.preventDefault(); const v=cur&&cur.dataset&&cur.dataset.v; if(v){ if(v==='home'&&view==='home') load(); else setView(v); } }
+    return;
+  }
+  if(!cur||!cur.classList.contains('card')){ if(k==='ArrowLeft'){ e.preventDefault(); openDrawer(); } return; }
+  const strips=[...document.querySelectorAll('.strip')], strip=cur.parentElement, cards=[...strip.children], i=cards.indexOf(cur);
+  let t=null;
+  if(k==='ArrowRight') t=cards[i+1];
+  else if(k==='ArrowLeft'){ if(i===0){ e.preventDefault(); openDrawer(); return; } t=cards[i-1]; }
+  else if(k==='ArrowDown'||k==='ArrowUp'){
+    const r=strips.indexOf(strip), nr=strips[r+(k==='ArrowDown'?1:-1)];
+    if(nr) t=nr.children[Math.min(i,nr.children.length-1)];
+  } else if(k==='Enter'){ e.preventDefault(); cur.click(); return; }
+  else return;
+  e.preventDefault();
+  if(t){ lastFocus=t; t.focus({preventScroll:true}); t.scrollIntoView({block:'center',inline:'center'}); }
+});
+document.querySelectorAll('#drawer .mi').forEach(m=>m.addEventListener('click',()=>{ const v=m.dataset.v; if(v==='home'&&view==='home') load(); else setView(v); }));
+$('#scrim').addEventListener('click',()=>closeDrawer());
+load();
+</script>
+<p style="text-align:center;font-size:12px;opacity:.6;margin:24px 0">Metadata from TMDB and <a href="https://thetvdb.com" style="color:inherit">TheTVDB</a>.</p></body>
+</html>

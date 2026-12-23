@@ -1,0 +1,24 @@
+services:
+  whats-on:
+    image: node:22-alpine
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: "8787"
+      TZ: Etc/UTC                      # your time zone
+      TMDB_TOKEN: PASTE_YOUR_TMDB_READ_ACCESS_TOKEN
+      SERVICES: "Netflix,Amazon Prime Video,Stan,Disney Plus"
+      DATA_DIR: /data
+      # PLEX_URL: "http://YOUR-PLEX:32400"
+      # PLEX_ACCOUNT: "1"
+      # MDBLIST_KEY: ""                # optional: IMDb / Rotten Tomatoes / Metacritic scores
+      # TVDB_KEY: ""                   # optional: better episode matching
+      APP_B64: >-
+        __APP_B64__
+    command:
+      - sh
+      - -c
+      - mkdir -p /app && echo "$$APP_B64" | base64 -d | tar xz -C /app && cd /app && exec node server.js
+    volumes:
+      - ./data:/data

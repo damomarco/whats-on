@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="row_reader_desc">Sends the Home key to What\u0027s On instead of Google TV, and tells the What\u0027s On server when you leave a streaming app so it can refresh your viewing history. It does not read anything on screen.</string>
+</resources>

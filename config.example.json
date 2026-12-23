@@ -1,0 +1,6 @@
+{
+  "tmdb_read_access_token": "PASTE_YOUR_TMDB_READ_ACCESS_TOKEN",
+  "region": "AU",
+  "language": "en-AU",
+  "services": ["Netflix", "Amazon Prime Video", "Stan", "Disney Plus"]
+}

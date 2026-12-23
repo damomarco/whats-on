@@ -1,0 +1,16 @@
+# secrets and personal data: never commit these
+config.json
+*history*.json
+*.keystore
+*key*.txt
+.env
+data/
+# build output and downloads
+node_modules/
+apk/build/
+apk/assets/
+apk/res/drawable/
+deploy/out/
+android-build/
+*.apk
+*.tgz

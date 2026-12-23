@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:packageNames="com.google.android.apps.tv.launcherx,com.example.whatson,com.google.android.apps.tv.dreamx,com.netflix.ninja,com.amazon.amazonvideo.livingroom,au.com.stan.and,au.com.streamotion.ares.tv,com.disney.disneyplus,com.plexapp.android,com.google.android.youtube.tv"
+    android:notificationTimeout="100"
+    android:description="@string/row_reader_desc" />
